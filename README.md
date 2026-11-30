@@ -115,6 +115,43 @@ The hard part is telling each model where a message came from. This is a real ru
 
 It is the researcher's answer, the lead's tool result and the summarizer's user message. At first I sent it to the lead as a user message too, and the model thought the user had pasted it in.
 
+## Invoice agent
+
+[trial-case/invoice-processing.py](trial-case/invoice-processing.py) is the first real agent built on the runtime. It reads an invoice PDF, checks it against a purchase order and writes the verdict to a CSV file. The invoices, companies and tax IDs are made up.
+
+1. `extractor` (agent) finds the PDF, reads it and replies with JSON.
+2. `check_fields` (decision, plain Python) looks for missing fields. If there are any it sends the run back to `extractor`, up to three tries in total, then stops with `Needs review`.
+3. `validator` (agent) looks up the purchase order, compares the two and writes the CSV row.
+
+Run it from the project root. The invoice number is in the last line of the script.
+
+```bash
+pip install pymupdf
+python -m trial-case.invoice-processing
+```
+
+Two real runs with `qwen3:4b`, both in [validated-invoices.csv](trial-case/validated-invoices.csv):
+
+| Invoice | Order | Verdict | Time | Why |
+| --- | --- | --- | --- | --- |
+| INV-2026-0417 | PO-7731 | VALID | 93 s | every line matches the order |
+| ZP-26-0093 | PO-7745 | INVALID | 141 s | 46 drums at 1,240, but the order says 40 at 1,180 |
+
+The other two samples are harder, and these runs don't cover them. `LS-1182` has no PO number. `RIG-4471` matches its order, but one line is added up wrong (31 × 2,800 is 86,800, not 96,800).
+
+The verdict is the model's own. No code checks the quantities, the prices or the sums, so don't pay anyone based on it.
+
+## Tests
+
+[tests/test_spine.py](tests/test_spine.py) uses a fake model, so it runs in about a second without Ollama.
+
+```bash
+pip install pytest
+python -m pytest tests/test_spine.py
+```
+
+Name the file. Plain `pytest` also imports `basic_dummy_test.py` and `basic_multiagent_test.py`, which call a real model and save memory files.
+
 ## Notes to self
 
 - A step limit has an off-by-one waiting in it. My first loop lost the answer if the run finished on its last step.
@@ -124,7 +161,10 @@ It is the researcher's answer, the lead's tool result and the summarizer's user 
 
 ## Todo
 
-- [ ] real tests with asserts (the current ones call a model and print)
+- [x] real tests with asserts
+- [ ] move the scripts that call a model out of `tests/`, so plain `pytest` is safe
+- [ ] check invoice quantities, prices and sums in Python instead of asking the model
+- [ ] write a CSV row for invoices that need review
 - [ ] check the types of tool arguments, not just missing ones
 - [ ] keep a tool call and its result together at the edge of the 20-entry window
 - [ ] don't save a memory file for a run that fails

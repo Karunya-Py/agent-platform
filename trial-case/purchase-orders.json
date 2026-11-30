@@ -1,0 +1,67 @@
+{
+  "PO-7731": {
+    "vendor": "Acme Reagents Pvt. Ltd.",
+    "lines": [
+      {
+        "item": "Sodium carbonate, technical grade (25 kg bags)",
+        "qty": 40,
+        "rate": 1450.0
+      },
+      {
+        "item": "Isopropyl alcohol 99%, 200 L drum",
+        "qty": 6,
+        "rate": 18750.0
+      },
+      {
+        "item": "Hydrochloric acid 33%, 35 L carboy",
+        "qty": 25,
+        "rate": 920.0
+      },
+      {
+        "item": "Activated carbon, powder (20 kg)",
+        "qty": 12,
+        "rate": 3380.0
+      }
+    ]
+  },
+  "PO-7745": {
+    "vendor": "Zenith Packaging Co.",
+    "lines": [
+      {
+        "item": "HDPE drum, 200 L, open top with clamp ring",
+        "qty": 40,
+        "rate": 1180.0
+      },
+      {
+        "item": "HDPE carboy, 35 L, narrow mouth",
+        "qty": 120,
+        "rate": 310.0
+      },
+      {
+        "item": "Tamper-evident caps, 63 mm (box of 500)",
+        "qty": 6,
+        "rate": 2150.0
+      }
+    ]
+  },
+  "PO-7752": {
+    "vendor": "Riverbend Industrial Gases Ltd.",
+    "lines": [
+      {
+        "item": "Nitrogen, 99.999%, 47 L cylinder refill",
+        "qty": 30,
+        "rate": 1150.0
+      },
+      {
+        "item": "Argon, 99.99%, 47 L cylinder refill",
+        "qty": 31,
+        "rate": 2800.0
+      },
+      {
+        "item": "Cylinder rental, monthly",
+        "qty": 20,
+        "rate": 450.0
+      }
+    ]
+  }
+}
