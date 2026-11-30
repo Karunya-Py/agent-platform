@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" aria-labelledby="t d">
+<title id="t">A custom graph with a decision node</title>
+<desc id="d">start leads to llm, then to a decision node called check. If check returns tools, the tools run and the results go back to llm. If it returns None, the run ends.</desc>
+<defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#D3E0F2" stroke-width="1"/></pattern>
+<clipPath id="sheet"><rect width="760" height="320" rx="8"/></clipPath>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#1B2A5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<style>
+text{font-family:'Trebuchet MS','Lucida Grande','Segoe UI',Verdana,sans-serif;fill:#1B2A5C}
+.mono{font-family:Consolas,Menlo,'DejaVu Sans Mono',monospace}
+.note{fill:#4F5B78}
+.line{fill:none;stroke:#1B2A5C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bone{fill:#fff;stroke:#1B2A5C;stroke-width:2.2;stroke-linejoin:round}
+.disc{fill:#A9C1E8;stroke:#1B2A5C;stroke-width:1.4}
+.lead{fill:none;stroke:#4F5B78;stroke-width:1.6;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){.pulse{display:none}}
+</style>
+<g clip-path="url(#sheet)">
+<rect width="760" height="320" fill="#F6F9FF"/>
+<rect width="760" height="320" fill="url(#grid)"/>
+
+<path class="line" d="M164 90H210" marker-end="url(#arrow)"/><path class="line" d="M342 90H421" marker-end="url(#arrow)"/><path class="line" d="M578 90H663" marker-end="url(#arrow)"/><path class="line" d="M500 144V217" marker-end="url(#arrow)"/><path class="line" d="M436 254H276V127" marker-end="url(#arrow)"/><rect class="bone" x="34.0" y="57.0" width="128" height="66" rx="14"/><text class="mono" x="98" y="88" font-size="21" font-weight="700" text-anchor="middle">start</text><text class="note" x="98" y="111" font-size="16" text-anchor="middle">StartNode</text><rect class="bone" x="212.0" y="57.0" width="128" height="66" rx="14"/><text class="mono" x="276" y="88" font-size="21" font-weight="700" text-anchor="middle">llm</text><text class="note" x="276" y="111" font-size="16" text-anchor="middle">LLMNode</text><rect class="bone" x="436.0" y="221.0" width="128" height="66" rx="14"/><text class="mono" x="500" y="252" font-size="21" font-weight="700" text-anchor="middle">tools</text><text class="note" x="500" y="275" font-size="16" text-anchor="middle">ToolNode</text><path d="M500 36L578 90L500 144L422 90Z" fill="#FFE26A" stroke="#1B2A5C" stroke-width="2.2" stroke-linejoin="round"/><text class="mono" x="500" y="90" font-size="21" font-weight="700" text-anchor="middle">check</text><text x="500" y="110" font-size="14" text-anchor="middle">DecisionNode</text><circle class="bone" cx="698" cy="90" r="32"/><circle cx="698" cy="90" r="25" fill="none" stroke="#1B2A5C" stroke-width="1.6"/><text x="698" y="96" font-size="18" font-weight="700" text-anchor="middle">end</text><text class="mono" x="618" y="76" font-size="18" text-anchor="middle">None</text><text class="mono" x="514" y="186" font-size="18" text-anchor="start">"tools"</text><text x="290" y="186" font-size="18" text-anchor="start">results</text>
+</g>
+</svg>
