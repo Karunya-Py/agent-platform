@@ -1,7 +1,7 @@
 <img src="docs/hero.svg" width="100%" alt="agent-platform, a learning project. A backbone sketched on squared paper with labels: nodes.py, the steps it can take; model.py, talks to Ollama; tools.py, functions it can call; memory.py, what it remembers; spine.py, runs the whole loop.">
 
 > [!NOTE]
-> **This is a learning project.** I'm building it to understand how AI agents work, so it doesn't use an agent framework. Expect rough edges and breaking changes. Please don't use it in production.
+> **This is a learning project.** I'm building it to understand how AI agents work, so it doesn't use an agent framework. Expect rough edges and breaking changes. Use it in production at your own risk (ps make sure to msg me if u do 😆).
 
 ## What it does
 
