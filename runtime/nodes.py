@@ -40,3 +40,21 @@ class ToolNode(Node):
             result = tool.run(call["args"]) if tool else f"Unknown tool: {call['name']}"
             state["memory"].add(result, type="tool_result")
         return state
+
+class DecisionNode(Node):
+    def __init__(self, name, decision_func, next=None):
+        super().__init__(name, next or (lambda s: s["decision"]))
+        self.decision_func = decision_func
+
+    def run(self, state):
+        decision = self.decision_func(state)
+        state["decision"] = decision
+        return state
+    
+class StartNode(Node):
+    def __init__(self, name, next=None):
+        super().__init__(name, next)
+
+    def run(self, state):
+        return state
+    

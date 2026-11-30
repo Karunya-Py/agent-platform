@@ -1,7 +1,7 @@
-from spine import Spine
-from memory import Memory
-from tools import Tool
-from model import Model
+from .spine import Spine
+from .memory import Memory
+from .tools import Tool
+from .model import Model
 
 
 def dummy_tool_function():
