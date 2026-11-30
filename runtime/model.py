@@ -13,11 +13,19 @@ class Model:
             raise ValueError(f"Model {model_name} not found. Available models: {', '.join(available)}")
         self.model_name = model_name
 
-    def generate(self, memory_entries, tools):
-        messages = []
+    def generate(self, memory_entries, tools, system=None):
+        messages = [{"role": "system", "content": system}] if system else []
         for entry in memory_entries:
             if entry["type"] == "user":
                 messages.append({"role": "user", "content": entry["content"]})
+            elif entry["type"] == "agent_result":
+                # Sent as a tool call and its result, so the model knows the
+                # user didn't write it.
+                r = entry["content"]
+                messages.append({"role": "assistant", "content": "", "tool_calls": [
+                    {"function": {"name": r["agent"], "arguments": {"task": r["task"]}}}
+                ]})
+                messages.append({"role": "tool", "tool_name": r["agent"], "content": str(r["result"])})
             elif entry["type"] == "assistant":
                 messages.append({"role": "assistant", "content": entry["content"]})
             elif entry["type"] == "tool_call":

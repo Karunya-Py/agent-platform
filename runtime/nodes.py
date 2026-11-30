@@ -15,13 +15,14 @@ class Node:
 
 
 class LLMNode(Node):
-    def __init__(self, name, model, tools, next=None):
+    def __init__(self, name, model, tools, next=None, system=None):
         super().__init__(name, next)
         self.model = model
-        self.tools = list(tools)
+        self.tools = list(tools or [])
+        self.system = system
 
     def run(self, state):
-        reply = self.model.generate(state["memory"].recent(20), self.tools)
+        reply = self.model.generate(state["memory"].recent(20), self.tools, self.system)
         state["reply"] = reply
         if not reply["tool_calls"]:
             state["memory"].add(reply["text"], type="assistant")
@@ -58,3 +59,16 @@ class StartNode(Node):
     def run(self, state):
         return state
     
+class AgentNode(Node):
+    def __init__(self, name, spine,input_key,output_key,next=None):
+        super().__init__(name, next)
+        self.spine = spine
+        self.input_key = input_key
+        self.output_key = output_key
+    
+    def run(self, state):
+        task = state[self.input_key]
+        result = self.spine.run(task)
+        state[self.output_key] = result
+        state["memory"].add({"agent": self.name, "task": task, "result": result}, type="agent_result")
+        return state

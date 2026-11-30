@@ -12,7 +12,7 @@ This project implements that loop in a few small Python files. Models run on you
 | File | What it does |
 |---|---|
 | [`runtime/spine.py`](runtime/spine.py) | Runs the graph one node at a time, up to a step limit |
-| [`runtime/nodes.py`](runtime/nodes.py) | Defines the steps: start, LLM, tool and decision |
+| [`runtime/nodes.py`](runtime/nodes.py) | Defines the steps: start, LLM, tool, decision and agent |
 | [`runtime/model.py`](runtime/model.py) | Turns memory into chat messages and calls Ollama |
 | [`runtime/tools.py`](runtime/tools.py) | Wraps a Python function so the model can call it |
 | [`runtime/memory.py`](runtime/memory.py) | Saves each conversation as a JSON file |
@@ -122,13 +122,50 @@ spine = Spine(model=model, memory=Memory.create(), nodes=nodes)
 print(spine.run("What is 234 + 456? Use the tool."))
 ```
 
-A decision function returns the next node's name, or `None` to finish. Every custom graph needs a node called `"start"`.
+A decision function returns the next node's name, or `None` to finish. The run begins at `"start"`, or at the name you pass as `Spine(..., start="name")`.
+
+## Use several agents
+
+An `AgentNode` runs a whole other `Spine` as one step, with its own tools and memory. [`tests/basic_multiagent_test.py`](tests/basic_multiagent_test.py) chains two of them:
+
+<img src="docs/agents-graph.svg" width="640" alt="start leads to a researcher agent, then a summarizer agent, then llm, then the end. Each agent has its own spine, tools and memory. The llm sees both results.">
+
+```python
+from runtime.nodes import AgentNode
+
+adder = Spine(model=model, tools=[add_tool],
+              system="You add numbers. Report only what your tool returns.")
+
+nodes = {
+    "start": StartNode("start", next="adder"),
+    "adder": AgentNode("adder", adder, input_key="input", output_key="total", next="llm"),
+    "llm": LLMNode("llm", model, tools=None,
+                   system="Answer the user using only the tool results."),
+}
+
+spine = Spine(memory=Memory.create(), nodes=nodes)
+print(spine.run("What is 234 + 456?"))
+```
+
+- **`input_key`** is the part of `state` the agent reads. `"input"` is the user's message.
+- **`output_key`** is where its result goes, so another agent can read it.
+- **`system`** gives an agent its instructions.
+
+The agent's result reaches later LLM nodes as a tool result, so the model knows the user didn't write it. If you don't want a final LLM, pass `output_key` to the outer `Spine` to return that value from `state`.
+
+To run the two-agent test:
+
+```bash
+python -m tests.basic_multiagent_test
+```
 
 ## What I've learned so far
 
 - **An agent is mostly a loop.** The model only asks for a tool. Ordinary code decides whether and how to run it.
 - **A step limit has edge cases.** My first loop lost the answer when the run finished on its last allowed step.
 - **The schema is part of the prompt.** Without one, the model isn't told what arguments a tool takes.
+- **Roles matter.** I sent agent results as `user` messages, and the model thought the user had pasted them. Sending them as tool results with a system prompt fixed it.
+- **Unknown roles can vanish.** With qwen3, a made-up `sub-assistant` role was dropped without an error.
 - **Imports depend on how you run Python.** `python file.py` and `python -m package.module` put different folders on the import path.
 - **`.gitignore` only covers its own folder and below**, and it doesn't affect files Git already tracks.
 
@@ -137,11 +174,12 @@ A decision function returns the next node's name, or `None` to finish. Every cus
 - The test files are scripts that call a real model and print the result. They don't assert anything yet.
 - Tool arguments are checked for missing keys, but not for types.
 - The 20-entry memory window can separate a tool call from its result.
-- An unknown node name or a step limit returns a message as if it were the answer, instead of raising an error.
-- Custom graphs still require `model`, even though the nodes already have their own.
+- A `Spine` without a `memory` saves a new file each time, even if the run fails.
+- System prompts reduce made-up details, but a model can still add some.
 - Replies arrive all at once, with no streaming.
 
 ## Versions
 
+- **v-0.2:** `AgentNode` for multi-agent graphs, system prompts and `output_key`
 - **v-0.1.1:** custom graphs, `StartNode` and `DecisionNode`
 - **v-0.1:** the spine, with model, tools, memory and nodes
