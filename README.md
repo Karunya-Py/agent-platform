@@ -1,6 +1,6 @@
 # agent-platform
 
-A small AI agent runtime in plain Python, written to learn how agents work. It has an agent loop, tools, saved memory, custom graphs and multiple agents, in a little over 400 lines. It doesn't use an agent framework or an API key, because models run locally through [Ollama](https://ollama.com).
+A small AI agent runtime in plain Python, written to learn how agents work. It has an agent loop, tools, saved memory, custom graphs, multiple agents and runs you can pause, in about 500 lines. It doesn't use an agent framework or an API key, because models run locally through [Ollama](https://ollama.com).
 
 This is a learning project, so expect rough edges and breaking changes. Use it in production at your own risk (ps make sure to msg me if u do 😆).
 
@@ -68,8 +68,8 @@ print(memory.id)  # pass this to Memory.load() to continue the conversation
 
 ## Files
 
-1. [runtime/spine.py](runtime/spine.py) runs a graph one node at a time, up to a step limit.
-2. [runtime/nodes.py](runtime/nodes.py) has the five node types: start, LLM, tool, decision and agent.
+1. [runtime/spine.py](runtime/spine.py) runs a graph one node at a time, up to a step limit, and saves and resumes paused runs.
+2. [runtime/nodes.py](runtime/nodes.py) has the six node types: start, LLM, tool, decision, agent and pause.
 3. [runtime/model.py](runtime/model.py) turns memory into chat messages and calls Ollama.
 4. [runtime/tools.py](runtime/tools.py) wraps a Python function so a model can ask for it.
 5. [runtime/memory.py](runtime/memory.py) saves each conversation as a JSON file.
@@ -115,6 +115,36 @@ The hard part is telling each model where a message came from. This is a real ru
 
 It is the researcher's answer, the lead's tool result and the summarizer's user message. At first I sent it to the lead as a user message too, and the model thought the user had pasted it in.
 
+## Pause and resume
+
+A `PauseNode` stops a run so a person can look before it goes on. This is the graph from the last section with a pause before the answer:
+
+```python
+from runtime.nodes import PauseNode
+
+nodes = {
+    "start": StartNode("start", next="adder"),
+    "adder": AgentNode("adder", adder, input_key="input", output_key="total", next="pause"),
+    "pause": PauseNode("pause", next="llm"),
+    "llm": LLMNode("llm", model, tools=None,
+                   system="Answer the user using only the tool results."),
+}
+
+spine = Spine(memory=Memory.create(), nodes=nodes)
+
+paused = spine.run("What is 234 + 456?")
+print(paused)                        # Paused(run_id='...', next='llm')
+print(spine.resume(paused.run_id))   # runs llm and returns its answer
+```
+
+`run` returns a `Paused` object instead of an answer. The state, the memory ID and the next node are saved to `runs/<run_id>.json`, in the folder you ran from. To resume in another process, build the same graph there, keep the `run_id` and run from the same folder. [tests/basic_pause_test.py](tests/basic_pause_test.py) is a short example that needs no model.
+
+`resume` starts a fresh step count. It deletes the saved file only when it finishes or pauses again, so a run that fails can be resumed again. Every step after the pause then runs a second time, including its tools and memory entries.
+
+A pause inside an `AgentNode`'s inner spine pauses the outer run too. Resume the outer run and the inner one continues where it stopped.
+
+Everything in `state` must be JSON-serializable, or the run fails with `TypeError` at the pause. `resume` doesn't take any input yet. You can let a run continue, but you can't send it an answer.
+
 ## Invoice agent
 
 [trial-case/invoice-processing.py](trial-case/invoice-processing.py) is the first real agent built on the runtime. It reads an invoice PDF, checks it against a purchase order and writes the verdict to a CSV file. The invoices, companies and tax IDs are made up.
@@ -143,14 +173,14 @@ The verdict is the model's own. No code checks the quantities, the prices or the
 
 ## Tests
 
-[tests/test_spine.py](tests/test_spine.py) uses a fake model, so it runs in about a second without Ollama.
+[tests/test_spine.py](tests/test_spine.py) covers the loop with a fake model, and [tests/test_pause.py](tests/test_pause.py) covers pausing with no model. Both run in about two seconds without Ollama.
 
 ```bash
 pip install pytest
-python -m pytest tests/test_spine.py
+python -m pytest tests/test_spine.py tests/test_pause.py
 ```
 
-Name the file. Plain `pytest` also imports `basic_dummy_test.py` and `basic_multiagent_test.py`, which call a real model and save memory files.
+Name the files. Plain `pytest` also imports the three `basic_*_test.py` scripts. They save memory files, and all but `basic_pause_test.py` call a real model.
 
 ## Notes to self
 
@@ -162,7 +192,8 @@ Name the file. Plain `pytest` also imports `basic_dummy_test.py` and `basic_mult
 ## Todo
 
 - [x] real tests with asserts
-- [ ] move the scripts that call a model out of `tests/`, so plain `pytest` is safe
+- [ ] move the `basic_*` scripts out of `tests/`, so plain `pytest` is safe
+- [ ] let `resume` take input from a person
 - [ ] check invoice quantities, prices and sums in Python instead of asking the model
 - [ ] write a CSV row for invoices that need review
 - [ ] check the types of tool arguments, not just missing ones

@@ -59,6 +59,16 @@ class StartNode(Node):
     def run(self, state):
         return state
     
+class Paused:
+    """Returned instead of an answer when a run stops at a PauseNode."""
+    def __init__(self, run_id, next_node):
+        self.run_id = run_id
+        self.next_node = next_node
+
+    def __repr__(self):
+        return f"Paused(run_id={self.run_id!r}, next={self.next_node!r})"
+
+
 class AgentNode(Node):
     def __init__(self, name, spine,input_key,output_key,next=None):
         super().__init__(name, next)
@@ -68,7 +78,22 @@ class AgentNode(Node):
     
     def run(self, state):
         task = state[self.input_key]
-        result = self.spine.run(task)
+        inner_run = state.pop("_inner_run", None)
+        result = self.spine.resume(inner_run, keep=True) if inner_run else self.spine.run(task)
+        if isinstance(result, Paused):
+            state["_inner_run"] = result.run_id  # the spine pauses the outer run too
+            return state
         state[self.output_key] = result
         state["memory"].add({"agent": self.name, "task": task, "result": result}, type="agent_result")
         return state
+    
+    
+class PauseNode(Node):
+    # This node only sets a flag. The actual pause is handled by the spine.
+    def __init__(self, name, next=None):
+        super().__init__(name, next)
+    def run(self, state):
+        state["_pause"] = True
+        print(f"[decision] Pausing at node: {self.name}")
+        return state
+    
