@@ -24,7 +24,7 @@ class LLMNode(Node):
     def run(self, state):
         reply = self.model.generate(state["memory"].recent(20), self.tools, self.system)
         state["reply"] = reply
-        if not reply["tool_calls"]:
+        if reply["text"] or not reply["tool_calls"]:
             state["memory"].add(reply["text"], type="assistant")
         return state
 
@@ -42,6 +42,7 @@ class ToolNode(Node):
             state["memory"].add(result, type="tool_result")
         return state
 
+
 class DecisionNode(Node):
     def __init__(self, name, decision_func, next=None):
         super().__init__(name, next or (lambda s: s["decision"]))
@@ -51,14 +52,16 @@ class DecisionNode(Node):
         decision = self.decision_func(state)
         state["decision"] = decision
         return state
-    
+
+
 class StartNode(Node):
     def __init__(self, name, next=None):
         super().__init__(name, next)
 
     def run(self, state):
         return state
-    
+
+
 class Paused:
     """Returned instead of an answer when a run stops at a PauseNode."""
     def __init__(self, run_id, next_node):
@@ -70,30 +73,34 @@ class Paused:
 
 
 class AgentNode(Node):
-    def __init__(self, name, spine,input_key,output_key,next=None):
+    def __init__(self, name, spine, input_key, output_key, next=None):
         super().__init__(name, next)
         self.spine = spine
         self.input_key = input_key
         self.output_key = output_key
-    
+
     def run(self, state):
         task = state[self.input_key]
         inner_run = state.pop("_inner_run", None)
-        result = self.spine.resume(inner_run, keep=True) if inner_run else self.spine.run(task)
+        updates = state.pop("_inner_updates", None)
+        if inner_run:
+            result = self.spine.resume(inner_run, updates, keep=True)
+        else:
+            result = self.spine.run(task)
         if isinstance(result, Paused):
             state["_inner_run"] = result.run_id  # the spine pauses the outer run too
             return state
         state[self.output_key] = result
         state["memory"].add({"agent": self.name, "task": task, "result": result}, type="agent_result")
         return state
-    
-    
+
+
 class PauseNode(Node):
     # This node only sets a flag. The actual pause is handled by the spine.
     def __init__(self, name, next=None):
         super().__init__(name, next)
+
     def run(self, state):
         state["_pause"] = True
-        print(f"[decision] Pausing at node: {self.name}")
+        print(f"[pause] Pausing at node: {self.name}")
         return state
-    

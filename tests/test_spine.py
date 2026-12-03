@@ -12,40 +12,7 @@ from runtime.nodes import AgentNode, LLMNode, StartNode
 from runtime.spine import Spine
 from runtime.tools import Tool
 
-
-class FakeModel:
-    """Stands in for runtime.model.Model and plays back scripted replies.
-
-    Keeps what each generate() call was given in `calls`.
-    """
-
-    def __init__(self, replies):
-        self._replies = iter(replies)
-        self.calls = []
-
-    def generate(self, memory_entries, tools, system=None):
-        self.calls.append({
-            "entries": seen(memory_entries),
-            "tools": [t.name for t in tools],
-            "system": system,
-        })
-        try:
-            return next(self._replies)
-        except StopIteration:
-            pytest.fail(f"FakeModel ran out of replies on call {len(self.calls)}")
-
-
-def says(text):
-    return {"text": text, "tool_calls": []}
-
-
-def calls_tool(name, **args):
-    return {"text": "", "tool_calls": [{"name": name, "args": args}]}
-
-
-def seen(entries):
-    """Entries as (type, content) pairs, without the timestamps."""
-    return [(e["type"], e["content"]) for e in entries]
+from .fakes import FakeModel, calls_tool, says, seen
 
 
 @pytest.fixture
@@ -146,16 +113,88 @@ def test_missing_argument_is_reported_to_the_model_without_running_the_tool(new_
     assert model.calls[2]["entries"][-1] == ("tool_result", 690)
 
 
-def test_bad_node_name_raises_key_error(new_memory):
-    model = FakeModel([])  # fails the test if the run ever reaches the model
+def test_bad_node_name_is_caught_when_the_spine_is_built(new_memory):
     nodes = {
         "start": StartNode("start", next="ghost_node"),
-        "llm": LLMNode("llm", model, tools=[]),
+        "llm": LLMNode("llm", FakeModel([]), tools=[]),
     }
+
+    with pytest.raises(ValueError, match="ghost_node"):
+        Spine(nodes=nodes, memory=new_memory())
+
+
+def test_bad_node_name_from_a_route_raises_key_error(new_memory):
+    nodes = {"start": StartNode("start", next=lambda s: "ghost_node")}
     spine = Spine(nodes=nodes, memory=new_memory())
 
     with pytest.raises(KeyError, match="ghost_node"):
         spine.run("hello")
+
+
+def test_nodes_and_model_together_raise(new_memory):
+    nodes = {"start": StartNode("start")}
+
+    with pytest.raises(ValueError, match="not both"):
+        Spine(model=FakeModel([]), nodes=nodes, memory=new_memory())
+
+
+def test_text_said_before_a_tool_call_is_kept(new_memory):
+    tool = Tool("look", lambda: "found it")
+    model = FakeModel([
+        {"text": "Let me look.", "tool_calls": [{"name": "look", "args": {}}]},
+        says("Done."),
+    ])
+    memory = new_memory()
+    spine = Spine(model=model, tools=[tool], memory=memory)
+
+    spine.run("go")
+
+    assert seen(memory) == [
+        ("user", "go"),
+        ("assistant", "Let me look."),
+        ("tool_call", {"name": "look", "args": {}}),
+        ("tool_result", "found it"),
+        ("assistant", "Done."),
+    ]
+
+
+def test_model_merges_text_with_its_tool_call_and_names_every_result(new_memory, monkeypatch):
+    import ollama
+    from runtime.model import Model
+
+    sent = {}
+
+    class Reply:
+        class message:
+            content = "ok"
+            tool_calls = None
+
+    def chat(model, messages, tools):
+        sent["messages"] = messages
+        return Reply
+
+    monkeypatch.setattr(ollama, "chat", chat)
+    model = Model.__new__(Model)  # skips the check that Ollama is running
+    model.model_name = "fake"
+    memory = new_memory()
+    memory.add("go", type="user")
+    memory.add("Let me look.", type="assistant")
+    memory.add({"name": "look", "args": {}}, type="tool_call")
+    memory.add("found it", type="tool_result")
+    memory.add({"name": "count", "args": {"n": 2}}, type="tool_call")
+    memory.add(2, type="tool_result")
+
+    model.generate(memory.all(), [])
+
+    assert sent["messages"] == [
+        {"role": "user", "content": "go"},
+        {"role": "assistant", "content": "Let me look.", "tool_calls": [
+            {"function": {"name": "look", "arguments": {}}}]},
+        {"role": "tool", "tool_name": "look", "content": "found it"},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "count", "arguments": {"n": 2}}}]},
+        {"role": "tool", "tool_name": "count", "content": "2"},
+    ]
 
 
 def test_step_limit_raises_runtime_error(new_memory):

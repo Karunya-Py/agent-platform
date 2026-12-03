@@ -12,9 +12,8 @@ from runtime.nodes import AgentNode, Node, PauseNode, StartNode
 from runtime.spine import Paused, Spine
 
 
+# runs a function on the state
 class DoNode(Node):
-    """Runs a function on the state."""
-
     def __init__(self, name, func, next=None):
         super().__init__(name, next)
         self.func = func
@@ -36,8 +35,8 @@ def saved_runs():
     return os.listdir("runs") if os.path.isdir("runs") else []
 
 
+# a spine that starts at the first node
 def make_spine(*nodes, memory=None, output_key=None):
-    """A spine that starts at the first node."""
     return Spine(memory=memory, nodes={n.name: n for n in nodes},
                  start=nodes[0].name, output_key=output_key)
 
@@ -188,3 +187,24 @@ def test_failure_after_a_resumed_agent_can_be_resumed_again():
 
     assert outer.resume(paused.run_id) == "done"
     assert saved_runs() == []
+
+
+def test_resume_hands_a_persons_answer_to_the_rest_of_the_run():
+    spine = make_spine(
+        PauseNode("review", next="after"),
+        DoNode("after", lambda s: s.update(out=f"approved={s['approved']}")),
+        output_key="out",
+    )
+    paused = spine.run("hello")
+
+    assert spine.resume(paused.run_id, updates={"approved": True}) == "approved=True"
+
+
+def test_answer_to_a_pause_inside_an_agent_reaches_the_inner_run():
+    outer = make_agent_graph([], [
+        PauseNode("review", next="after"),
+        DoNode("after", lambda s: s.update(out=s["approved"])),
+    ])
+    paused = outer.run("hello")
+
+    assert outer.resume(paused.run_id, updates={"approved": "yes"}) == "yes"
