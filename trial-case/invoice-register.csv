@@ -1,0 +1,11 @@
+Invoice,PO Number,Vendor,Total,Check,Problems,Decision,Reviewer Note,Message To Vendor,Date
+ZP-26-0093,PO-7745,Zenith Packaging Co.,126425.2,INVALID,"HDPE drum, 200 L, open top with clamp ring: billed 46, ordered 40; HDPE drum, 200 L, open top with clamp ring: billed at 1,240.00, ordered at 1,180.00",REJECTED,"We ordered 40 drums at 1,180. Please send a corrected invoice.","Hi Arjun Mehta,
+
+The invoice ZP-26-0093 for INR 126,425.20 has been rejected. We ordered 40 HDPE drums (200 L, open top with clamp ring) at INR 1,180.00 each, but the invoice shows 46 drums billed at INR 1,240.00 each. Please send a corrected invoice reflecting the accurate order quantities and pricing.",2026-12-03
+INV-2026-0417,PO-7731,Acme Reagents Pvt. Ltd.,276190.8,VALID,,APPROVED,Matches PO-7731. OK to pay.,"Hello Priya Rao, the invoice INV-2026-0417 for INR 276,190.80 has been approved for payment as it matches PO-7731 with no issues found. Thank you for your cooperation.",2026-12-03
+RIG-4471,PO-7752,Riverbend Industrial Gases Ltd.,165554.0,INVALID,"Argon, 99.99%, 47 L cylinder refill: 31 x 2,800.00 is 86,800.00, not 96,800.00",REJECTED,Argon line is added up wrong.,"Hi Sana Iqbal,
+
+The invoice RIG-4471 has been REJECTED due to an error in the Argon line item: 31 x 2,800.00 should total INR 86,800.00 but was listed as INR 96,800.00.",2026-12-03
+LS-1182,,Lakeview Solvents Pvt. Ltd.,306800.0,INVALID,the invoice has no PO number,REJECTED,No PO number. Ask Lakeview which order this is for.,"Hi Vikram Shah,
+
+We have rejected invoice LS-1182 (INR 306,800.00) due to the absence of a PO number. Please specify which order this invoice corresponds to so we can process it correctly.",2026-12-03
