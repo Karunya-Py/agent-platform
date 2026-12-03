@@ -3,8 +3,8 @@ from runtime.nodes import Node, StartNode, PauseNode
 from runtime.spine import Spine, Paused
 
 
+# marks that it ran, so we can see if it ran before or after the pause
 class MarkNode(Node):
-    """Records that it ran, so we can tell whether it happened before or after the pause."""
     def run(self, state):
         state["after_ran"] = True
         return state

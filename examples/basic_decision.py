@@ -1,4 +1,4 @@
-# This is to test the new added decission node 
+# This is to test the new added decision node 
 
 from runtime.spine import Spine
 from runtime.memory import Memory
@@ -11,7 +11,7 @@ def get_weather(location):
     # Simulate fetching weather data for the given location
     return f"The weather in {location} is sunny with a high of 25°C."
 
-def to_farenheit(celsius):
+def to_fahrenheit(celsius):
     return (celsius * 9/5) + 32
 
 weather_tool = Tool(name="get_weather",
@@ -25,8 +25,8 @@ weather_tool = Tool(name="get_weather",
                         "required": ["location"]
                     })
 
-farenheit_tool = Tool(name="to_farenheit",
-                      func=to_farenheit,
+fahrenheit_tool = Tool(name="to_fahrenheit",
+                      func=to_fahrenheit,
                       description="Converts Celsius to Fahrenheit.",
                       schema={
                           "type": "object",
@@ -38,7 +38,7 @@ farenheit_tool = Tool(name="to_farenheit",
 
 
 model = Model("qwen3:4b")
-tools = [weather_tool, farenheit_tool]
+tools = [weather_tool, fahrenheit_tool]
 memory = Memory.create()
 
 def needs_tools(state):
@@ -53,5 +53,5 @@ nodes = {
     "tools": ToolNode("tools", tools, next="llm"),
 }
 
-spine = Spine(model=model, memory=memory, nodes=nodes)
+spine = Spine(memory=memory, nodes=nodes)
 print(spine.run("What's the weather in Hyderabad, in Fahrenheit?"))

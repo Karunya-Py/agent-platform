@@ -10,7 +10,7 @@ def dummy_tool_function():
 def add_two_numbers(a, b):
     return a + b
 
-add_two_numbers_tool = Tool(name="add_two_numbers", 
+add_two_numbers_tool = Tool(name="add_two_numbers",
                             func=add_two_numbers,
                             description="Add two numbers together.",
                             schema=
@@ -27,6 +27,5 @@ add_two_numbers_tool = Tool(name="add_two_numbers",
 dummy_tool = Tool(name="dummy_tool", func=dummy_tool_function,
                   description="A dummy tool for testing. Call it when asked to test tools.")
 
-spine = Spine(model=Model("qwen3:4b"), tools=[dummy_tool, add_two_numbers_tool], memory = Memory.load("824e0c22-dbfb-4bb1-9db5-1da345b8b935"))
-print(spine.run("Hello, what was the last tool call? and what is 234 + 456? use the tool to calculate the sum."))
-
+spine = Spine(model=Model("qwen3:4b"), tools=[dummy_tool, add_two_numbers_tool], memory=Memory.create())
+print(spine.run("Call the dummy tool, then tell me what 234 + 456 is. Use the tool to calculate the sum."))

@@ -4,7 +4,7 @@ from runtime.spine import Spine
 from runtime.memory import Memory
 from runtime.tools import Tool
 from runtime.model import Model
-from runtime.nodes import StartNode, LLMNode, ToolNode, AgentNode
+from runtime.nodes import StartNode, LLMNode, AgentNode
 
 
 def research_tool(query):
@@ -56,5 +56,5 @@ nodes = {
                           "cannot see them. Answer the user using only those results."),
 }
 
-spine = Spine(model=model, tools=[research_tool_instance, summarize_tool_instance], memory=Memory.create(), nodes=nodes)
+spine = Spine(memory=Memory.create(), nodes=nodes)
 print(spine.run("Please research the latest advancements in AI and provide a summary."))

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spine"
+version = "1.0.0"
+description = "A small AI agent runtime in plain Python, with local models through Ollama"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "ollama",
+    "filelock",
+    "mcp>=2,<3",
+]
+
+[project.optional-dependencies]
+invoice = ["pymupdf"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["runtime"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
