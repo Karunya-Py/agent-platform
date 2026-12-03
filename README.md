@@ -22,8 +22,8 @@ The model remembers nothing between calls. Every call sends the recent messages 
 You need Python 3.10+ and [Ollama](https://ollama.com/download).
 
 ```bash
-git clone https://github.com/Karunya-Py/agent-platform.git
-cd agent-platform
+git clone https://github.com/Karunya-Py/spine.git
+cd spine
 pip install -e .
 ollama pull qwen3:4b
 ```
